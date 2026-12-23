@@ -1,0 +1,72 @@
+# Setup, data download, the agent's shell and the load-instead-of-train path, on Windows.
+# UTF-8 mode is deliberately left off: participants' machines have it off too.
+name: Windows
+
+on:
+  push:
+    branches: [issue-7-8]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install as in the README
+        run: |
+          python -m venv .venv
+          .venv\Scripts\Activate.ps1
+          python -m pip install -r requirements.txt
+          python -m pip check
+      - name: JAX runs on the CPU
+        run: .venv\Scripts\python -c "import jax, jax.numpy as jnp; print(jax.__version__, jnp.arange(5).sum()); assert jax.default_backend() == 'cpu'"
+      - name: Agent shell
+        if: ${{ !cancelled() }}
+        run: .venv\Scripts\python scripts/check_agent_shell.py
+      - name: Download the data
+        if: ${{ !cancelled() }}
+        run: .venv\Scripts\python download_data.py
+
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.look.outputs.published }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: look
+        run: |
+          tag=$(sed -n 's/^RELEASE_TAG = "\(.*\)"$/\1/p' download_data.py)
+          test -n "$tag"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/bpe_tokenizer_train.pkl"
+          if curl -sfIL -o /dev/null "$url"; then published=true; else published=false; fi
+          echo "published=$published" | tee -a "$GITHUB_OUTPUT"
+          $published || echo "::notice::Release $tag is not published: the notebooks were not checked"
+
+  notebooks:
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        notebook: [sets, RNN, GRU, text-transformer, nanochat, nanochat-sft, nanochat-chat]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python download_data.py
+      - run: python scripts/check_load_path.py ${{ matrix.notebook }}
