@@ -6,33 +6,105 @@ Start with [`index.ipynb`](index.ipynb). It is the course landing page and noteb
 
 ## Setup
 
-Dependencies are managed with [pixi](https://pixi.sh) (conda + PyPI resolver).
+This guide gets you ready to run the notebooks in VS Code. It is the same setup as [DataSciPy](https://github.com/yoavram/DataSciPy). It works on Windows (x86-64), Linux (x86-64) and Macs with Apple silicon. Intel Macs and Windows on ARM are not supported.
+
+**What to expect.** Windows and Mac run JAX on the CPU, even if the machine has an NVIDIA card. That is enough to follow every notebook, but not to finish the long training runs, which take from minutes to hours on a GPU. The trained checkpoints can be downloaded instead.
+
+#### Install VS Code
+
+- Download and install from <https://code.visualstudio.com/>.
+- Open **Extensions** and install **Python** and **Jupyter**, both by Microsoft.
+
+#### Install Python
+
+- If you do not have it, install [Python](https://www.python.org/downloads/) 3.12 or 3.13.
+
+#### Windows only: install Git for Windows
+
+- Download and install from <https://git-scm.com/download/win>. `minisweagent.ipynb` uses the bash that comes with it.
+
+#### Download the course materials
+
+- Direct download: [ZIP file](https://github.com/yoavram/nanochat/archive/refs/heads/main.zip). Unzip it and note the folder path.
+- Or, with `git`: `git clone https://github.com/yoavram/nanochat.git`
+- In VS Code, choose **File -> Open Folder...** and select the course folder.
+
+#### Create a Python environment
+
+- Open the Command Palette (Ctrl+Shift+P, or Cmd+Shift+P on a Mac) and run **Python: Create Environment**.
+- Choose *venv*, then Python 3.12 or 3.13.
+- When asked which dependencies to install, choose `requirements.txt`.
+
+This can take a few minutes.
+
+#### Linux with an NVIDIA GPU only: install the CUDA build of JAX
+
+Open a terminal in VS Code (**Terminal -> New Terminal**, with `.venv` active) and run:
 
 ```bash
-# Install pixi (once)
-curl -fsSL https://pixi.sh/install.sh | sh
-
-# Install environment
-pixi install
-
-# Launch JupyterLab
-pixi run jupyter lab
+python -m pip install "jax[cuda12]==0.11.1"
 ```
 
-Key dependencies: JAX, NumPy, Matplotlib, Pandas. See [`pixi.toml`](pixi.toml) for the full list.
+It needs an NVIDIA driver ≥ 525; check yours with `nvidia-smi`.
 
-On Linux, `pixi install` pulls `jax[cuda12]`, which needs an NVIDIA driver ≥ 525. Check yours with `nvidia-smi`. On macOS it installs CPU-only JAX.
+#### Download the data
 
-This is the canonical setup procedure; [`index.ipynb`](index.ipynb) links here rather than repeating it.
+This step is required. In the same kind of terminal, run:
+
+```bash
+python download_data.py
+```
+
+#### Open the notebooks
+
+- Open `index.ipynb` in VS Code. It is the course landing page.
+- When a notebook asks for a kernel, choose the `.venv` environment.
+
+### Setting up from a terminal
+
+The same thing without VS Code, with the course folder as the working directory.
+
+macOS and Linux:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+Windows (PowerShell; in `cmd.exe`, activate with `.venv\Scripts\activate.bat`):
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+Then, on any system:
+
+```bash
+python -m pip install -r requirements.txt
+python download_data.py
+jupyter lab
+```
+
+### Check the installation
+
+This prints the JAX version and the device it will use: `cpu`, or `gpu` after the CUDA step.
+
+```bash
+python -c "import jax; print(jax.__version__, jax.default_backend())"
+```
 
 ## Data
 
-Notebooks download data automatically on first run:
+`python download_data.py` fetches these into `data/`:
 
-- **TinyStories** validation split, `TinyStoriesV2-GPT4-valid.txt` (22.5 MB) — used in `bpe-tokenizer.ipynb` and `nanochat.ipynb`
+- **TinyStories** validation split, `TinyStoriesV2-GPT4-valid.txt` (22.5 MB) — used in `RNN.ipynb`, `bpe-tokenizer.ipynb` and `nanochat.ipynb`
 - **TinyStories-Instruct** validation split, `TinyStories-Instruct-valid.txt` (26.9 MB) — used in `nanochat-sft.ipynb`
 - **Poker hands** (UCI, 24 MB) — used in `sets.ipynb`
-- **Ollama** with `qwen3.5:9b` — required for `minisweagent.ipynb` ([install Ollama](https://ollama.com))
+
+Some notebooks fetch a missing file themselves, but `RNN.ipynb` and `nanochat-sft.ipynb` do not.
+
+`nanochat-grpo.ipynb` and `minisweagent.ipynb` also need [Ollama](https://ollama.com) with a local model: `ollama pull qwen3.5:9b` (6.6 GB), or `qwen3.5:4b` (3.4 GB) if you are short on memory.
 
 Generated checkpoints are written under `checkpoints/`.
 

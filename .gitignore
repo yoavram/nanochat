@@ -1,6 +1,9 @@
 # Python
 __pycache__/
 
+# Virtual environments
+.venv/
+
 # pixi environments
 .pixi/*
 !.pixi/config.toml

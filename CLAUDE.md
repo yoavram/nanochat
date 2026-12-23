@@ -10,15 +10,17 @@ Use Notebook tool to read/write notebooks.
 
 ## Environment
 
-`pixi install` then `pixi run jupyter lab`. Platform: `osx-arm64`, Python 3.14. Key deps: JAX, NumPy, Matplotlib, Pandas.
+Standard `venv` + `pip`, Python 3.12 or 3.13, pinned in `requirements.txt`; see README.md. The
+pins match DataSciPy's `DL2026` branch wherever the two share a package.
 
-On the workstation, run everything through `~/.pixi/bin/pixi run …`, which resolves to
-`.pixi/envs/default` inside the repo (jax 0.9.2, GPU backend, 2× RTX A4000). The system
-`python3` has no numpy, so nothing falls through to it silently. All notebooks declare the
-`python3` kernelspec, which under `pixi run jupyter lab` is that local env.
-`TF_CPP_MIN_LOG_LEVEL=3` silences XLA autotuner chatter that otherwise pollutes committed
-outputs. The two GPUs are shared with other users — check `nvidia-smi` before a long run and
-pin with `CUDA_VISIBLE_DEVICES` if someone else is on one.
+On the workstation, run everything through `.venv/bin/python …` (jax 0.11.1 with `jax[cuda12]`,
+GPU backend, 2× RTX A4000). The system `python3` is 3.10 and has no numpy, so nothing falls
+through to it silently. All notebooks declare the `python3` kernelspec, which under
+`.venv/bin/jupyter lab` is that env. `TF_CPP_MIN_LOG_LEVEL=3` silences XLA autotuner chatter
+that otherwise pollutes committed outputs. The two GPUs are shared with other users — check
+`nvidia-smi` before a long run and pin with `CUDA_VISIBLE_DEVICES` if someone else is on one.
+
+Windows participants run JAX on CPU: pass `encoding='utf-8'` to every text-mode `open()`.
 
 ## TAU Slurm cluster
 
@@ -45,6 +47,10 @@ re-run `check_my_partitions` rather than trusting this list if anything looks of
 | CPU test pool | `power-general-shared-pool`, QOS `public` |
 | pixi | `/scratch300/yoavram/.pixi/bin/pixi`; `~/nanochat/cluster-env.sh` exports `PIXI_HOME` and `PIXI_CACHE_DIR` to `/scratch300` — source it in job scripts |
 
+The cluster environment is `cluster/pixi.toml` + `cluster/pixi.lock` (jax 0.9.2). The same
+environment is still built on the workstation, at `.pixi/envs/default/bin/python`: **do not delete
+it** — the committed notebook outputs came from it, and it is how to reproduce them.
+
 **Each SSH round-trip costs ~30–60 s** because the home directory is networked
 (`/a/home/cc/lifesci/yoavram`). Batch several commands into one `ssh` call rather than
 chatting, and use a generous `timeout`; a 30 s cap will cut off a perfectly good login.
@@ -66,7 +72,7 @@ pool, whereas a notebook runs its models serially.
 **1. Changing `cell_type` on a replace produces a structurally invalid cell.** The old cell's keys are kept, so a markdown cell retains `outputs` and `execution_count`, and a code cell ends up without them. `nbformat` then **fails hard** on the code case (`'outputs' is a required property`, notebook does not execute at all) and only **warns** on the markdown case — so the markdown version survives unnoticed until something else trips over it. After any `cell_type` change, verify:
 
 ```
-pixi run python -c "
+.venv/bin/python -c "
 import json
 nb=json.load(open('X.ipynb'))
 print([(i,c['cell_type']) for i,c in enumerate(nb['cells'])

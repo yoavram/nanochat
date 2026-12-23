@@ -14,6 +14,7 @@ experiment is defined here.
 | file | role |
 | --- | --- |
 | `charlm_run.py` | trains one `<model> <seed>` pair, writes `results/<model>_<seed>.json` |
+| `pixi.toml`, `pixi.lock` | the cluster environment (the workshop itself uses `requirements.txt`) |
 | `cluster-env.sh` | points pixi at `/scratch300` so nothing lands in the home quota |
 | `slurm-charlm-install.sh` | one-off `pixi install --locked` on a CPU node |
 | `slurm-charlm-smoke.sh` | 600-step version of all six models, to check the GPU path |
@@ -23,7 +24,7 @@ experiment is defined here.
 
 ```bash
 ssh yoavram@slurmlogin.tau.ac.il mkdir -p /scratch300/yoavram/charlm/logs
-scp pixi.toml pixi.lock cluster/*.py cluster/*.sh \
+scp cluster/pixi.toml cluster/pixi.lock cluster/*.py cluster/*.sh \
     checkpoints/charlm_split.npz checkpoints/charlm_config.json \
     yoavram@slurmlogin.tau.ac.il:/scratch300/yoavram/charlm/
 ssh yoavram@slurmlogin.tau.ac.il 'cd /scratch300/yoavram/charlm && sbatch slurm-charlm-install.sh'

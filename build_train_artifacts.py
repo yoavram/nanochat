@@ -17,7 +17,7 @@ Outputs (both gitignored):
     checkpoints/bpe_tokenizer_train.pkl   vocab + merges, trained on a sample
     checkpoints/train_tokens.npy          uint16, documents joined by <|endoftext|>
 
-Usage:  pixi run python build_train_artifacts.py [--sample-frac 0.10]
+Usage:  python build_train_artifacts.py [--sample-frac 0.10]
 """
 import argparse
 import os
