@@ -1,6 +1,8 @@
+import hashlib
+import json
+import os
 import urllib.request
 from pathlib import Path
-import os
 
 # POKER
 
@@ -51,6 +53,58 @@ def download_tinystories(filename: str, dest_dir: Path = Path("."),
     urllib.request.urlretrieve(url, dest, reporthook=progress)
     print(f"\r  Done → {dest}")
 
+# TRAINED CHECKPOINTS
+# Hosted on a GitHub release and listed in checkpoints/manifest.json, which gives each
+# file's asset name, size and SHA-256. The release tag lives here and nowhere else.
+RELEASE_TAG = "checkpoints-v1"
+CHECKPOINTS_URL = os.environ.get(     # the override is for testing against local files
+    "NANOCHAT_CHECKPOINTS_URL",
+    f"https://github.com/yoavram/nanochat/releases/download/{RELEASE_TAG}")
+MANIFEST = Path(__file__).resolve().parent / "checkpoints" / "manifest.json"
+TOKENS_FILE = "checkpoints/train_tokens.npy"  # 2.08 GB, so only on request
+
+def load_manifest() -> dict:
+    """{path: {"asset", "bytes", "sha256"}} for every published file."""
+    with open(MANIFEST, encoding="utf-8") as f:
+        return json.load(f)
+
+def sha256_of(path) -> str:
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+def fetch_checkpoint(path: str) -> str:
+    """Make sure `path` holds the published file, and return `path`.
+
+    A local file that already matches is left alone. One that does not, because a
+    training run overwrote it or was interrupted, is replaced by the published one.
+    """
+    entry = load_manifest()[path]
+    dest = Path(path)
+    if dest.exists():
+        if dest.stat().st_size == entry["bytes"] and sha256_of(dest) == entry["sha256"]:
+            print(f"{path} is already the published file")
+            return path
+        print(f"{path} differs from the published file: replacing it")
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = dest.with_name(dest.name + ".part")
+    digest, done, total = hashlib.sha256(), 0, entry["bytes"]
+    try:
+        with urllib.request.urlopen(f"{CHECKPOINTS_URL}/{entry['asset']}") as r, \
+             open(part, "wb") as f:
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
+                digest.update(chunk)
+                done += len(chunk)
+                print(f"\r  {path}: {done/1e6:.1f} / {total/1e6:.1f} MB", end="")
+        print()
+        if digest.hexdigest() != entry["sha256"]:
+            raise OSError(f"{path}: the download is corrupted, please try again")
+        os.replace(part, dest)
+    finally:
+        part.unlink(missing_ok=True)
+    return path
+
 if __name__ == "__main__":
     import sys
 
@@ -65,3 +119,9 @@ if __name__ == "__main__":
     else:
         print(f"Skipping {TRAIN_FILE} (2.23 GB) and {INSTRUCT_TRAIN_FILE} (2.66 GB)"
               f" — pass --train to download them.")
+    if "--checkpoints" in sys.argv:
+        for path in load_manifest():
+            if path != TOKENS_FILE:
+                fetch_checkpoint(path)
+    if "--tokens" in sys.argv:
+        fetch_checkpoint(TOKENS_FILE)

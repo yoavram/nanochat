@@ -8,7 +8,7 @@ Start with [`index.ipynb`](index.ipynb). It is the course landing page and noteb
 
 This guide gets you ready to run the notebooks in VS Code. It is the same setup as [DataSciPy](https://github.com/yoavram/DataSciPy). It works on Windows (x86-64), Linux (x86-64) and Macs with Apple silicon. Intel Macs and Windows on ARM are not supported.
 
-**What to expect.** Windows and Mac run JAX on the CPU, even if the machine has an NVIDIA card. That is enough to follow every notebook, but not to finish the long training runs, which take from minutes to hours on a GPU. The trained checkpoints can be downloaded instead.
+**What to expect.** Windows and Mac run JAX on the CPU, even if the machine has an NVIDIA card. That is enough to follow every notebook, but not to finish the long training runs, which take from minutes to hours on a GPU. The trained checkpoints can be [downloaded](#download-the-trained-checkpoints) instead.
 
 #### Install VS Code
 
@@ -54,6 +54,19 @@ This step is required. In the same kind of terminal, run:
 ```bash
 python download_data.py
 ```
+
+#### Download the trained checkpoints
+
+Do this **before the workshop**, not on the venue's Wi-Fi:
+
+```bash
+python download_data.py --checkpoints    # all trained models, 0.65 GB
+python download_data.py --tokens         # the tokenised pretraining corpus, 2.08 GB
+```
+
+The second one is only for `nanochat.ipynb`. Every expensive cell in a notebook is followed by a commented-out cell that loads its published result. Skip or interrupt the expensive cell, uncomment that one, run it, and carry on. If a training run overwrote a checkpoint, it restores the published file.
+
+`nanochat-grpo.ipynb` is a demonstration: read it with its saved outputs.
 
 #### Open the notebooks
 
@@ -106,7 +119,7 @@ Some notebooks fetch a missing file themselves, but `RNN.ipynb` and `nanochat-sf
 
 `nanochat-grpo.ipynb` and `minisweagent.ipynb` also need [Ollama](https://ollama.com) with a local model: `ollama pull qwen3.5:9b` (6.6 GB), or `qwen3.5:4b` (3.4 GB) if you are short on memory.
 
-Generated checkpoints are written under `checkpoints/`.
+Generated checkpoints are written under `checkpoints/`, which is also where the downloaded ones go.
 
 ## Architecture
 

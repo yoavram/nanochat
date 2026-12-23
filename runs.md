@@ -1845,3 +1845,29 @@ its patch** extends to its facts — check the ones an exercise depends on.
 
 **Cost:** ~6 min per execution, no training, no figures. Source ~10.0k tokens, file 60 KB — well
 inside the `Read`/`NotebookEdit` limit, unlike `nanochat-grpo.ipynb`.
+
+---
+
+## R1 — checkpoints verified for the release (issue #8, step 0) · 2026-12-23 · **every file reproduces its committed number**
+
+Old pixi environment (jax 0.9.2, RTX A4000; the character models on CPU), the notebooks' own
+scoring code, read-only copies of `checkpoints/`.
+
+| file | check | committed | now |
+|---|---|---|---|
+| `nanochat_best.pkl` | words found, `nanochat-sft` | 0.092 | 0.092 |
+| `nanochat_sft_best.pkl` | same | 0.467 | 0.467 |
+| `nanochat_sft_checkpoint.pkl` | same | 0.490 | 0.490 |
+| `nanochat_grpo_checkpoint.pkl` | words found, `nanochat-grpo` §9 | 0.923 | 0.923 |
+| `nanochat_grpo_judge_checkpoint.pkl` | words found, `nanochat-grpo` §13 | 0.828 | 0.828 |
+| `charlm/transformer-30000.pkl` | bpc, seed 42 | 2.1807 | 2.1807 |
+| `charlm/transformer3l-30000.pkl` | bpc against the 3-seed mean | 2.043 | 2.056 |
+| `charlm/gru-30000.pkl` | same | 2.065 | 2.063 |
+| `charlm/gru3l-30000.pkl` | same | 2.042 | 2.044 |
+| `charlm/rnn-30000.pkl` | same | 2.090 | 2.075 |
+| `charlm/rnn3l-30000.pkl` | same | 2.093 | 2.099 |
+
+The last five are single seeds against a mean, so they differ; each one equals the seed-42
+value implied by the committed mean and the two printed seeds, to rounding. The generated texts
+in `nanochat_sft_eval.pkl` and `nanochat_chat_eval.pkl` give the three committed tables back
+character for character.
