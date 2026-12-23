@@ -1871,3 +1871,28 @@ The last five are single seeds against a mean, so they differ; each one equals t
 value implied by the committed mean and the two printed seeds, to rounding. The generated texts
 in `nanochat_sft_eval.pkl` and `nanochat_chat_eval.pkl` give the three committed tables back
 character for character.
+
+---
+
+## R2 — `sets.ipynb` retrained for the release (issue #8, step 3) · 2026-12-23 · **two passages rewritten; the flush conclusion stands**
+
+New venv (jax 0.11.1), RTX A4000, 52.5 min. The previous committed outputs were a **CPU** run
+under jax 0.9.2. That setup still reproduces them (first 5,000 FFN steps identical to 4
+decimals), so the differences come from the backend and version, not from the code.
+
+| | before | now |
+|---|---|---|
+| FFN val accuracy / macro | 99.1% / 68.2% | 99.6% / 72.0% |
+| Deep Sets val accuracy / macro | 77.6% / 27.3% | 88.3% / 42.7% |
+| Set Transformer val accuracy / macro | 99.8% / 77.8% | 99.8% / 77.8% |
+| FFN straight / full house / four of a kind | 100 / 48.7 / 75.0% | 88.1 / 84.0 / 80.0% |
+| FFN predictions changed by card order | 0.7% | 0.1% |
+| suit embedding RMS: ST / FFN / Deep Sets | 0.011 / 0.226 / 0.029 | 0.066 / 0.210 / 0.045 |
+| probe recall on flush | 66.1% | 74.4% |
+
+- **Holds in both:** 0% on flush for every model; the Set Transformer is exactly on the
+  suit-blind ceiling; a linear probe recovers flushes.
+- **Did not hold:** "training shrank the suit embeddings". They grew this time. The old
+  explanation, weight decay, was also wrong for the old run: `lr * weight_decay` = 1e-7 per
+  step is 0.5% over 50,000 steps.
+- **Did not hold:** "FFN recall is not a smooth decline with rarity". This time it is one.

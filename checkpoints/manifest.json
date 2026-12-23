@@ -1,0 +1,107 @@
+{
+  "checkpoints/bpe_tokenizer_train.pkl": {
+    "asset": "bpe_tokenizer_train.pkl",
+    "bytes": 12462,
+    "sha256": "1842ee2606fbdec0c4eb45031852a991e741c89fa0691f64e045ac6c687d5d22"
+  },
+  "checkpoints/charlm/gru-30000.pkl": {
+    "asset": "charlm-gru-30000.pkl",
+    "bytes": 801247,
+    "sha256": "07dd53afd289db83fcd733cbbd868b874113826285df9fae75cc29568cb56c33"
+  },
+  "checkpoints/charlm/gru3l-30000.pkl": {
+    "asset": "charlm-gru3l-30000.pkl",
+    "bytes": 807423,
+    "sha256": "5b942eb8d518f7c0e8e1b00ee86631d2fab79a04404c9c28ea79b482d234c936"
+  },
+  "checkpoints/charlm/rnn-30000.pkl": {
+    "asset": "charlm-rnn-30000.pkl",
+    "bytes": 801490,
+    "sha256": "1d7b59f293e9b98b86133fc2c01f70ca8a91fa7160524075af0b22fdc04a5ba0"
+  },
+  "checkpoints/charlm/rnn3l-30000.pkl": {
+    "asset": "charlm-rnn3l-30000.pkl",
+    "bytes": 802888,
+    "sha256": "700286c24001ccfed1e9f00a886350bfa29a3871ba0a29453d6abe5bd8c5c4d2"
+  },
+  "checkpoints/charlm/transformer-30000.pkl": {
+    "asset": "charlm-transformer-30000.pkl",
+    "bytes": 820478,
+    "sha256": "4955b51c482d435deac5ca8be4af4622b24965ae6502fd4703fda021da409c09"
+  },
+  "checkpoints/charlm/transformer3l-30000.pkl": {
+    "asset": "charlm-transformer3l-30000.pkl",
+    "bytes": 828185,
+    "sha256": "7c8d9c8588d22184c661d883012afc2648f5734363c85e4452fe070e95a863f2"
+  },
+  "checkpoints/charlm_split.npz": {
+    "asset": "charlm_split.npz",
+    "bytes": 1793180,
+    "sha256": "9f2919aaac475e4ac1740849163c67d1a2ef8d2123e1ec0536e726d005761b88"
+  },
+  "checkpoints/nanochat_best.pkl": {
+    "asset": "nanochat_best.pkl",
+    "bytes": 105476905,
+    "sha256": "7e318f220a65cf159bcd14058c7ede24dc0dd85f4c52c817c816ab7b4eca58d9"
+  },
+  "checkpoints/nanochat_chat_eval.pkl": {
+    "asset": "nanochat_chat_eval.pkl",
+    "bytes": 115300,
+    "sha256": "c5602105399aeaab1d892df2495198ed232e4e5e043d3f0f2c03ead01fcd947d"
+  },
+  "checkpoints/nanochat_checkpoint.pkl": {
+    "asset": "nanochat_checkpoint.pkl",
+    "bytes": 105485944,
+    "sha256": "b12662f2685def90940bdc703f93e5783eed322b90d25a3bd2c35ad8dd8561ce"
+  },
+  "checkpoints/nanochat_grpo_checkpoint.pkl": {
+    "asset": "nanochat_grpo_checkpoint.pkl",
+    "bytes": 104907930,
+    "sha256": "6d80e3798040b2f184ef2a54c05d7f02c29f3f2fbff30502ee455bfdb16b9208"
+  },
+  "checkpoints/nanochat_grpo_judge_checkpoint.pkl": {
+    "asset": "nanochat_grpo_judge_checkpoint.pkl",
+    "bytes": 104907930,
+    "sha256": "a5e2535619ce384fbaca1085878479fd5fa4c7f483089e59d2e48458682764c9"
+  },
+  "checkpoints/nanochat_sft_best.pkl": {
+    "asset": "nanochat_sft_best.pkl",
+    "bytes": 104917083,
+    "sha256": "d27dafe1890d822a9860788e0d3b5f3ae3dc201708736a5b6cc958810e816270"
+  },
+  "checkpoints/nanochat_sft_checkpoint.pkl": {
+    "asset": "nanochat_sft_checkpoint.pkl",
+    "bytes": 104926099,
+    "sha256": "46df08233f96f8e4781ce75cc2b785be0999166460d5efe22521c9a303e9b786"
+  },
+  "checkpoints/nanochat_sft_eval.pkl": {
+    "asset": "nanochat_sft_eval.pkl",
+    "bytes": 337181,
+    "sha256": "0daa29d544e2c5209e9135e812c7ebdb1f45dce0a77989754237ea650cd43579"
+  },
+  "checkpoints/sets/deepsets.pkl": {
+    "asset": "sets-deepsets.pkl",
+    "bytes": 1883559,
+    "sha256": "4a66d86195dc1389ab7b796b2acd345e797ad734b437f2a28b12eb734b38e7fa"
+  },
+  "checkpoints/sets/ffn.pkl": {
+    "asset": "sets-ffn.pkl",
+    "bytes": 532796,
+    "sha256": "efc23251643c518085842cd992e22754f1fa90e93f00de75c8d3b340b4b92020"
+  },
+  "checkpoints/sets/settransformer.pkl": {
+    "asset": "sets-settransformer.pkl",
+    "bytes": 532896,
+    "sha256": "0aeeca996aaf98f565b6832be0e68f805c3d59aedb0d7ad63ede57d893d787f8"
+  },
+  "checkpoints/sft_examples.npz": {
+    "asset": "sft_examples.npz",
+    "bytes": 2026306,
+    "sha256": "0885a1f9a15f0b56c379473dac0a89d85e1e48556982bc4bff15991c12498f4b"
+  },
+  "checkpoints/train_tokens.npy": {
+    "asset": "train_tokens.npy",
+    "bytes": 2078690414,
+    "sha256": "c7fedfdcd02fa061f1d24b7edb34c4305f325ade177cf55b3f84f37488487058"
+  }
+}

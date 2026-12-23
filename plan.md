@@ -21,8 +21,8 @@ not only at the end of one.
 **WP-J**, **WP-C**, **WP9**. **WP10 is done 2026-09-29 and not yet committed** — the only
 dirty file is `index.ipynb`. No background job is running.
 
-**What is left after WP10:** **WP-N** (Yoav, manually, issue #5) and **WP-R** (the checkpoint
-release, deferred to near delivery). Nothing else in this file is open.
+**What is left after WP10:** **WP-N** (Yoav, manually, issue #5). **WP-R** is superseded by
+issue #8, worked on 2026-12-23 together with #7 (venv instead of pixi; Windows).
 
 **WP-C closed 2026-09-29** — `nanochat-chat.ipynb` rebuilt on WP7/WP8/WP-J, executed, and
 `index.ipynb`'s Inference *and* GRPO lines brought up to date with it (that was WP10's first
@@ -53,7 +53,7 @@ the new output before committing.
 | WP-N | ⬜ not started — **issue #5**, Yoav is doing it manually | **`RNN.ipynb` is stuck too**: measured 2026-09-29, stripped source is 25,670 tokens against text-transformer's 25,783. The "only text-transformer" claim below is superseded |
 | WP9 `minisweagent.ipynb` | ✅ **done 2026-09-29** | all 10 items; outputs cleared, runs interactively by design |
 | WP10 `index.ipynb` rewrite | ✅ **done 2026-09-29** | outcomes, arc, per-notebook hardware/time/prereq table, dependency diagram; times read from committed execution metadata |
-| WP-R checkpoint release | ⬜ deferred | near delivery |
+| WP-R checkpoint release | ✅ closed 2026-12-23, **see issue #8** | `download_data.py --checkpoints` / `--tokens`; verification in `runs.md` R1. The release is prepared but not uploaded: that waits for Yoav |
 
 **Resolved 2026-09-27:** `checkpoints/nanochat_grpo_best.pkl` has been **deleted** (Yoav's
 call). It was pre-WP6 and provably invalid — **797 merges against the current 919**, i.e. a
@@ -1534,7 +1534,7 @@ the patches.
 
 ---
 
-### WP-R — Checkpoint release and fetcher  ⬜ deferred, do near delivery
+### WP-R — Checkpoint release and fetcher  ✅ closed 2026-12-23 by issue #8, which wins where they differ
 **Yoav 2026-09-25: mark it, do it later.** Created because B6 reversed — the `.pkl` files
 now ship in a GitHub release — and that touches four notebooks, so doing it once here beats
 doing it four times.
