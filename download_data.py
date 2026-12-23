@@ -51,7 +51,7 @@ def download_tinystories(filename: str, dest_dir: Path = Path("."),
             print(f"\r  {pct:.1f}%  ({downloaded/1e6:.1f} / {total_size/1e6:.1f} MB)", end="")
 
     urllib.request.urlretrieve(url, dest, reporthook=progress)
-    print(f"\r  Done → {dest}")
+    print(f"\r  Done: {dest}")
 
 # TRAINED CHECKPOINTS
 # Hosted on a GitHub release and listed in checkpoints/manifest.json, which gives each

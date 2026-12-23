@@ -60,5 +60,13 @@ for name, command in [('timeout: one command', 'sleep 60'),
     took = time.time() - t0
     check(name, 'timed out' in out and took < 15, f'{took:.0f} s: {out}')
 
+# After a timeout, the rest of the command must not run
+marker = ROOT / 'check_agent_shell.tmp'
+marker.unlink(missing_ok=True)
+run_bash(f'sleep 6; echo late > {marker.name}', timeout=2)
+time.sleep(8)
+check('timeout: the command is really stopped', not marker.exists())
+marker.unlink(missing_ok=True)
+
 print(f'{len(failed)} failed')
 sys.exit(bool(failed))
