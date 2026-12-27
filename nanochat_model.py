@@ -25,17 +25,17 @@ def rms_norm(g, x, eps=1e-6):
     return g * (x / rms)
 
 
-def precompute_rope(seq_len: int, head_dim: int, base: float = 10000.0):
+def precompute_rope(seq_len: int, d_head: int, base: float = 10000.0):
     """
-    Returns cos, sin arrays of shape (seq_len, head_dim).
+    Returns cos, sin arrays of shape (seq_len, d_head).
     Precomputed once; passed as constants to forward().
     """
-    i      = jnp.arange(0, head_dim, 2)          # (head_dim//2,)
-    theta  = 1.0 / (base ** (i / head_dim))       # frequencies
+    i      = jnp.arange(0, d_head, 2)          # (d_head//2,)
+    theta  = 1.0 / (base ** (i / d_head))       # frequencies
     pos    = jnp.arange(seq_len)                  # (seq_len,)
-    angles = jnp.outer(pos, theta)                # (seq_len, head_dim//2)
-    angles = jnp.concatenate([angles, angles], axis=-1)  # (seq_len, head_dim)
-    return jnp.cos(angles), jnp.sin(angles)       # both (seq_len, head_dim)
+    angles = jnp.outer(pos, theta)                # (seq_len, d_head//2)
+    angles = jnp.concatenate([angles, angles], axis=-1)  # (seq_len, d_head)
+    return jnp.cos(angles), jnp.sin(angles)       # both (seq_len, d_head)
 
 
 def rotate_half(x):
@@ -46,9 +46,9 @@ def rotate_half(x):
 
 def apply_rope(x, cos, sin):
     """
-    x   : (..., T, head_dim)
-    cos : (T, head_dim) or broadcastable
-    sin : (T, head_dim) or broadcastable
+    x   : (..., T, d_head)
+    cos : (T, d_head) or broadcastable
+    sin : (T, d_head) or broadcastable
     """
     return x * cos + rotate_half(x) * sin
 
@@ -57,8 +57,8 @@ def qk_norm(x, eps=1e-6):
     """
     Parameter-free RMS normalisation along the head dimension.
 
-    x : (..., head_dim)
-    Leaves ||x||_2 = sqrt(head_dim), not 1 — see the discussion above.
+    x : (..., d_head)
+    Leaves ||x||_2 = sqrt(d_head), not 1 — see the discussion above.
     """
     rms = jnp.sqrt(jnp.mean(x**2, axis=-1, keepdims=True) + eps)
     return x / rms
@@ -68,30 +68,29 @@ def attention_forward(params_attn, x, cos, sin, mask):
     """
     params_attn : dict with Wq, Wk, Wv, Wo each (d_model, d_model)
     x           : (B, T, d_model)
-    cos, sin    : (T, head_dim)
+    cos, sin    : (T, d_head)
     mask        : (T, T)
-    Returns     : (B, T, d_model), attn_weights (B, n_heads, T, T)
+    Returns     : (B, T, d_model), attn_weights (B, H, T, T)
     """
-    B, T, d = x.shape
-    head_dim = cos.shape[-1]   # concrete: inferred from RoPE table shape
-    n_heads  = d // head_dim   # concrete: integer division of static dims
+    B, T, d_model = x.shape
+    d_head = cos.shape[-1]     # concrete: inferred from RoPE table shape
+    H      = d_model // d_head # number of heads; concrete: integer division of static dims
 
-    Wq, Wk, Wv, Wo = (params_attn['Wq'], params_attn['Wk'],
-                       params_attn['Wv'], params_attn['Wo'])
+    Wq, Wk, Wv, Wo = params_attn['Wq'], params_attn['Wk'], params_attn['Wv'], params_attn['Wo']
 
     # Linear projections
-    Q = x @ Wq                    # (B, T, d)
+    Q = x @ Wq                 # (B, T, d_model)
     K = x @ Wk
     V = x @ Wv
 
-    # Reshape to (B, T, n_heads, head_dim)
+    # Reshape to (B, T, H, d_head)
     def split_heads(t):
-        return t.reshape(B, T, n_heads, head_dim).transpose(0, 2, 1, 3)  # (B, H, T, hd)
+        return t.reshape(B, T, H, d_head).transpose(0, 2, 1, 3)  # (B, H, T, d_head)
 
     Q, K, V = split_heads(Q), split_heads(K), split_heads(V)
 
     # Apply RoPE (broadcast over batch and head dims)
-    cos_ = cos[None, None, :, :]   # (1, 1, T, head_dim)
+    cos_ = cos[None, None, :, :]   # (1, 1, T, d_head)
     sin_ = sin[None, None, :, :]
     Q = apply_rope(Q, cos_, sin_)
     K = apply_rope(K, cos_, sin_)
@@ -101,15 +100,15 @@ def attention_forward(params_attn, x, cos, sin, mask):
     K = qk_norm(K)
 
     # Scaled dot-product attention
-    scale  = math.sqrt(head_dim)
-    scores = (Q @ K.transpose(0, 1, 3, 2)) / scale   # (B, H, T, T)
+    scale  = math.sqrt(d_head)
+    scores = (Q @ K.transpose(0, 1, 3, 2)) / scale     # (B, H, T, T)
     scores = scores + mask[None, None, :, :]           # causal mask
     weights = jax.nn.softmax(scores, axis=-1)          # (B, H, T, T)
 
     # Weighted sum of values
-    out = weights @ V                                  # (B, H, T, hd)
-    out = out.transpose(0, 2, 1, 3).reshape(B, T, d)  # (B, T, d)
-    out = out @ Wo                                     # (B, T, d)
+    out = weights @ V                                  # (B, H, T, d_head)
+    out = out.transpose(0, 2, 1, 3).reshape(B, T, d_model)  # (B, T, d_model)
+    out = out @ Wo                                     # (B, T, d_model)
     return out, weights
 
 
@@ -121,13 +120,13 @@ def causal_mask(seq_len: int):
 
 def mlp_forward(params_mlp, x):
     """
-    params_mlp: {'W1': (d, 4d), 'W2': (4d, d)}
-    x         : (B, T, d)
+    params_mlp: {'W1': (d_model, d_ff), 'W2': (d_ff, d_model)}
+    x         : (B, T, d_model)
     """
-    x = x @ params_mlp['W1']              # (B, T, 4d)
+    x = x @ params_mlp['W1']              # (B, T, d_ff)
     x = jax.nn.relu(x)                    # ReLU
     x = x * x                             # ReLU²
-    return x @ params_mlp['W2']           # (B, T, d)
+    return x @ params_mlp['W2']           # (B, T, d_model)
 
 
 def init_params(key, vocab_size, d_model=128, n_heads=4, n_layers=4, d_ff=None):
@@ -143,7 +142,7 @@ def init_params(key, vocab_size, d_model=128, n_heads=4, n_layers=4, d_ff=None):
     """
     if d_ff is None:
         d_ff = 4 * d_model
-    head_dim = d_model // n_heads
+    d_head = d_model // n_heads
 
     def W(key, shape):
         return jax.random.normal(key, shape) * 0.02
@@ -176,7 +175,7 @@ def init_params(key, vocab_size, d_model=128, n_heads=4, n_layers=4, d_ff=None):
     }
 
     config = dict(vocab_size=vocab_size, d_model=d_model, n_heads=n_heads,
-                  n_layers=n_layers, d_ff=d_ff, head_dim=head_dim)
+                  n_layers=n_layers, d_ff=d_ff, head_dim=d_head)
     return params, config
 
 
@@ -189,13 +188,13 @@ def forward(params, token_ids, cos, sin, mask):
     """
     Pure-function forward pass — no side effects.
     B: batch size, T: sequence length, 
-    d_model: model dimension, head_dim: attention head dimension
+    d_model: model dimension, d_head: attention head dimension
 
     Parameters
     ----------
     params    : pytree dict from init_params
     token_ids : (B, T) int array
-    cos, sin  : (T, head_dim) RoPE tables
+    cos, sin  : (T, d_head) RoPE tables
     mask      : (T, T) causal mask
 
     Returns
