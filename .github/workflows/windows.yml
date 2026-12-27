@@ -4,7 +4,8 @@ name: Windows
 
 on:
   push:
-    branches: [issue-7-8]
+    branches: [main]
+    paths: ['*.ipynb', '*.py', 'scripts/check_*.py', requirements.txt, checkpoints/manifest.json, .github/workflows/windows.yml]
   workflow_dispatch:
 
 permissions:
