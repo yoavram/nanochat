@@ -6,8 +6,8 @@ The file has no dependencies. It opens in a browser, and works inside a notebook
 IPython.display.HTML. It stores the shapes of every frame, not pictures, so it is small and
 sharp at any size.
 
-Only what the animations use is supported: text, bars and rounded boxes, on axes that fill the
-figure, with one unit per inch.
+Only what the animations use is supported: text, lines, bars, rounded boxes, circles and
+polygons, on axes that fill the figure, with one unit per inch.
 """
 import base64
 import gzip
@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 
 from matplotlib.colors import to_hex
-from matplotlib.patches import FancyBboxPatch, Rectangle
+from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Rectangle
 
 
 def frame_shapes(ax):
@@ -25,6 +25,18 @@ def frame_shapes(ax):
         fill, edge = [to_hex(c) if c[3] else '' for c in (patch.get_facecolor(),
                                                           patch.get_edgecolor())]
         alpha = 1 if patch.get_alpha() is None else patch.get_alpha()
+        if isinstance(patch, Polygon):
+            points = tuple(round(float(v), 3) for v in patch.get_xy().ravel())
+            shapes.append((patch.get_zorder(), ('line', points, '', 0, fill,
+                                                round(float(alpha), 2))))
+            continue
+        if isinstance(patch, Circle):                 # a box that is all corners
+            (x, y), radius = patch.center, patch.radius
+            shapes.append((patch.get_zorder(), (
+                'box', *(round(float(v), 3) for v in (x - radius, y - radius, 2 * radius,
+                                                     2 * radius)),
+                fill, edge, patch.get_linewidth(), radius, round(float(alpha), 2))))
+            continue
         assert isinstance(patch, (FancyBboxPatch, Rectangle)), f'not supported: {patch}'
         rounded = isinstance(patch, FancyBboxPatch)
         shapes.append((patch.get_zorder(), (
@@ -32,6 +44,11 @@ def frame_shapes(ax):
                                                  patch.get_height())),
             fill, edge if rounded else '', patch.get_linewidth(), 0.05 if rounded else 0,
             round(float(alpha), 2))))
+    for line in ax.lines:
+        alpha = 1 if line.get_alpha() is None else line.get_alpha()
+        points = tuple(round(float(v), 3) for v in line.get_xydata().ravel())
+        shapes.append((line.get_zorder(), ('line', points, to_hex(line.get_color()),
+                                           line.get_linewidth(), '', round(float(alpha), 2))))
     for text in ax.texts:
         alpha = 1 if text.get_alpha() is None else text.get_alpha()
         x, y = text.get_position()
@@ -111,6 +128,13 @@ TEMPLATE = r'''<meta charset="utf-8">
           if (radius && ctx.roundRect) ctx.roundRect(...box, radius * unit); else ctx.rect(...box);
           if (fill) { ctx.fillStyle = fill; ctx.fill(); }
           if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = line * unit / 72; ctx.stroke(); }
+        } else if (s[0] === 'line') {
+          const [, points, color, line, fill] = s;
+          ctx.beginPath();
+          for (let k = 0; k < points.length; k += 2)
+            ctx.lineTo(points[k] * unit, (H - points[k + 1]) * unit);
+          if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+          if (color) { ctx.strokeStyle = color; ctx.lineWidth = line * unit / 72; ctx.stroke(); }
         } else {
           const [, x, y, string, size, color, align, bold] = s;
           ctx.font = `${bold ? 'bold ' : ''}${size * unit / 72}px "DejaVu Sans", Verdana, sans-serif`;
