@@ -70,14 +70,14 @@ BLUE, ORANGE, GREEN = '#2563c9', '#d9730d', '#1b7f4d'
 plt.rcParams['font.family'] = 'DejaVu Sans'
 
 # Scene boundaries, in seconds
-T_DISTANCE, T_SPEEDS, T_CURVE, T_STOP = 13.0, 30.0, 49.0, 60.0
+T_DISTANCE, T_COORDS, T_SPEEDS, T_CURVE, T_STOP = 13.0, 30.0, 42.0, 59.5, 70.5
 
 
 def stop_times():
     """When the player waits, so that there is time to explain."""
     return [2.5, 7.5, T_DISTANCE - 0.1,
-            T_DISTANCE + 4.0, T_DISTANCE + 9.5, T_DISTANCE + 13.5, T_SPEEDS - 0.1,
-            T_SPEEDS + 1.5, T_SPEEDS + 4.0, T_SPEEDS + 8.5, T_CURVE - 0.1,
+            T_DISTANCE + 4.0, T_DISTANCE + 9.5, T_DISTANCE + 13.5, T_COORDS - 0.1,
+            T_COORDS + 1.8, T_COORDS + 6.3, T_SPEEDS - 0.1, T_SPEEDS + 2.2, T_SPEEDS + 6.7, T_CURVE - 0.1,
             T_CURVE + 7.0]
 
 
@@ -129,6 +129,8 @@ def draw_order(ax, t):
     rotated = t >= 3.0
     text(6, 6.88, 'RoPE: rotate each vector by its position' if rotated else
          'Attention alone does not see the order of the words', 17, weight='bold')
+    text(6, 6.42, f'Each arrow: the query (or key) of one word, showing only 2 of its {HEAD_DIM} '
+         'coordinates', 12, MUTED)
     words = {'dog': (np.radians(20), BLUE), 'bites': (np.radians(95), MUTED),
              'man': (np.radians(160), ORANGE)}
     for y, sentence in [(4.75, ['dog', 'bites', 'man']), (2.10, ['man', 'bites', 'dog'])]:
@@ -156,7 +158,7 @@ def draw_distance(ax, t):
     text = writer(ax)
     text(6, 6.88, 'Only the distance between two words matters', 17, weight='bold')
     u = t - T_DISTANCE
-    pair = 4                                         # a slower pair, so the angles are small
+    pair = 4                                         # a slower arrow, so the angles are small
     theta, base = THETA[pair], np.radians(-10)
     # The key goes to 2 and the query to 5; both move by 5; then only the query comes back
     key = 2 * ramp(u, 1.0, 2.2) + 5 * ramp(u, 5.0, 3.5)
@@ -202,42 +204,93 @@ def draw_distance(ax, t):
         (T_DISTANCE + 14.0, 'Attention uses the dot product, so it sees how far apart two words are.')])
 
 
-def draw_speeds(ax, t):
-    """The pairs of coordinates turn at different speeds."""
+# The arrows of the next two scenes: which one, where, and the direction before rotating
+SHOWN = [0, 4, 8, 16, N_PAIRS - 1]
+DIAL_X = [1.45 + 2.275 * n for n in range(len(SHOWN))]
+DIAL_Y, BASE = 3.55, np.radians(35)
+
+
+def draw_coordinates(ax, t):
+    """Two coordinates of one vector are the x and the y of an arrow."""
     text = writer(ax)
-    text(6, 6.88, f'{HEAD_DIM} coordinates make {N_PAIRS} pairs, each with its own speed', 17,
+    text(6, 6.88, f'The query of one word: {HEAD_DIM} coordinates, or {N_PAIRS} arrows', 17,
          weight='bold')
-    u = t - T_SPEEDS
-    m = ramp(u, 2.0, 1.5) + 5 * ramp(u, 4.5, 3.5) + 54 * np.clip((u - 9.0) / 7.5, 0, 1)
-    text(6, 6.10, f'position {m:.0f}', 18, BLUE, weight='bold')
-    shown = [0, 4, 8, 16, N_PAIRS - 1]
-    for n, i in enumerate(shown):
-        x, y = 1.45 + 2.275 * n, 3.95
-        a = ramp(u, 0.2 + 0.15 * n)
-        dial(ax, x, y, 1.0, a)
-        angle = m * THETA[i]
-        if a:
-            if 0 < angle:
-                arc(ax, x, y, 0.42, 0, min(angle, 2 * np.pi), BLUE, 1.5, 0.5)
-            arrow(ax, x, y, 0.92, 0, MUTED, 1.5, 0.35 * a)
-            arrow(ax, x, y, 0.92, angle, BLUE, 3.5, a)
-        text(x, 5.25, f'pair {i + 1}', 13, alpha=a, weight='bold')
-        text(x, 2.62, 'one full turn every', 10.5, MUTED, a)
-        turn = 2 * np.pi / THETA[i]
-        text(x, 2.28, f'{turn:.1f}' if turn < 10 else f'{turn:,.0f}' if turn < 1000 else
-             f'{round(turn, -3):,.0f}', 15, alpha=a, weight='bold')
-        text(x, 1.94, 'positions', 10.5, MUTED, a)
+    u = t - T_COORDS
+    starts = [2.2, 6.6, 7.5, 8.4, 9.3]               # when each arrow is made
+    now = sum(u >= start for start in starts) - 1
+    left, width, y = 0.4, 11.2 / HEAD_DIM, 5.75
+    text(left, 6.25, f'the {HEAD_DIM} coordinates of one query, numbered from 0', 12, MUTED,
+         ha='left')
+    active = {} if now < 0 else {SHOWN[now]: BLUE, SHOWN[now] + N_PAIRS: ORANGE}
+    for c in range(HEAD_DIM):
+        ax.add_patch(FancyBboxPatch((left + width * c + 0.015, y - 0.19), width - 0.03, 0.38,
+                                    boxstyle='round,pad=0,rounding_size=0.05', lw=1,
+                                    fc=active.get(c, 'white'), ec=active.get(c, MUTED)))
+    for n, i in enumerate(SHOWN):
+        a = ramp(u, starts[n], 0.6)
+        if a == 0:
+            continue
+        x, tip = DIAL_X[n], 0.92 * np.array([np.cos(BASE), np.sin(BASE)])
+        if n == now:
+            for c, color in active.items():
+                cx = left + width * (c + 0.5)
+                text(cx, y - 0.38, str(c), 13, color, a, weight='bold')
+                end = np.array([x, DIAL_Y + 1.05])
+                start = np.array([cx, y - 0.56])
+                ax.plot(*zip(start, start + a * (end - start)), color=color, lw=1.5, zorder=1)
+        dial(ax, x, DIAL_Y, 1.0, a)
+        if n == 0 and u > 3.0 and now == 0:          # its two parts, for the first arrow
+            b = ramp(u, 3.0, 0.8)
+            ax.plot([x, x + b * tip[0]], [DIAL_Y, DIAL_Y], color=BLUE, lw=4, zorder=3)
+            ax.plot([x + tip[0]] * 2, [DIAL_Y, DIAL_Y + b * tip[1]], color=ORANGE, lw=4, zorder=3)
+        arrow(ax, x, DIAL_Y, 0.92, BASE, INK, 3.5, ramp(u, starts[n] + (1.6 if n == 0 else 0.3)))
+        dial_label(ax, n, a)
     caption(ax, t, [
-        (T_SPEEDS, f'Coordinates j and j + {N_PAIRS} make a pair: an arrow like the ones we saw.'),
-        (T_SPEEDS + 2.0, 'One position further: the first pair turns a lot, the last hardly at all.'),
-        (T_SPEEDS + 4.5, 'Fast pairs tell neighboring words apart, but soon come back to where they were.'),
-        (T_SPEEDS + 9.0, 'Slow pairs tell distant words apart. Together they work like the hands of a clock.')])
+        (T_COORDS, 'So far we saw one arrow for each word. A word has many.'),
+        (T_COORDS + 2.2, f'Coordinate 0 is the x and coordinate {N_PAIRS} is the y of the first arrow.'),
+        (T_COORDS + 6.6, f'In the same way, coordinates j and j + {N_PAIRS} make an arrow, for every j. '
+                         'Here are 5 of them.')])
+
+
+def dial_label(ax, n, alpha=1):
+    text = writer(ax)
+    text(DIAL_X[n], DIAL_Y - 1.25, 'coordinates', 10.5, MUTED, alpha)
+    text(DIAL_X[n], DIAL_Y - 1.53, f'{SHOWN[n]} and {SHOWN[n] + N_PAIRS}', 14, INK, alpha,
+         weight='bold')
+
+
+def draw_speeds(ax, t):
+    """The arrows of one word turn at different speeds."""
+    text = writer(ax)
+    text(6, 6.88, 'Each arrow of the word turns at its own speed', 17, weight='bold')
+    u = t - T_SPEEDS
+    m = ramp(u, 0.3, 1.5) + 5 * ramp(u, 2.8, 3.5) + 54 * np.clip((u - 7.3) / 7.5, 0, 1)
+    text(6, 6.10, f'the word is at position {m:.0f}', 17, weight='bold')
+    for n, i in enumerate(SHOWN):
+        x, angle = DIAL_X[n], m * THETA[i]
+        dial(ax, x, DIAL_Y, 1.0)
+        if angle > 0:
+            arc(ax, x, DIAL_Y, 0.42, BASE, BASE + min(angle, 2 * np.pi), INK, 1.5, 0.5)
+        arrow(ax, x, DIAL_Y, 0.92, BASE, MUTED, 1.5, 0.35)
+        arrow(ax, x, DIAL_Y, 0.92, BASE + angle, INK, 3.5)
+        dial_label(ax, n)
+        turn = 2 * np.pi / THETA[i]
+        turn = (f'{turn:.1f}' if turn < 10 else f'{turn:,.0f}' if turn < 1000 else
+                f'{round(turn, -3):,.0f}')
+        a = ramp(u, 0.2)
+        text(x, 5.18, 'a full turn every', 10.5, MUTED, a)
+        text(x, 4.88, f'{turn} positions', 12.5, INK, a, weight='bold')
+    caption(ax, t, [
+        (T_SPEEDS, 'One position further: the first arrow turns a lot, the last hardly at all.'),
+        (T_SPEEDS + 2.8, 'Fast arrows tell neighboring words apart, but soon return to where they were.'),
+        (T_SPEEDS + 7.3, 'Slow arrows tell distant words apart. Together they work like the hands of a '
+                         'clock.')])
 
 
 def draw_curve(ax, t):
-    """All the pairs together: the similarity falls with the distance."""
+    """All the arrows together: the similarity falls with the distance."""
     text = writer(ax)
-    text(6, 6.88, 'All pairs together: words nearby match more strongly', 17, weight='bold')
+    text(6, 6.88, f'All {N_PAIRS} arrows together: words nearby match more strongly', 17, weight='bold')
     u = t - T_CURVE
     left, bottom, width, height = 1.9, 1.95, 8.9, 3.9
 
@@ -251,7 +304,7 @@ def draw_curve(ax, t):
     for m in (0, 32, 64, 96, 128):
         text(xy(m, 0)[0], bottom - 0.25, str(m), 12, MUTED)
     text(left + width / 2, bottom - 0.62, 'distance in positions', 13, MUTED)
-    text(left, bottom + height + 0.35, 'similarity of one vector with itself, further along', 13,
+    text(left, bottom + height + 0.35, 'similarity of a query and an equal key, some positions away', 13,
          MUTED, ha='left')
     shown = 1 + int(MAX_DISTANCE * np.clip((u - 1.0) / 4.5, 0, 1))
     points = [xy(m, SIMILARITY[m]) for m in range(shown)]
@@ -259,7 +312,7 @@ def draw_curve(ax, t):
         ax.plot(*zip(*piece), color=BLUE, lw=3, zorder=3)
     ax.add_patch(Circle(points[-1], 0.09, fc=BLUE, ec='none', zorder=4))
     caption(ax, t, [
-        (T_CURVE, 'The same vector at two positions, with all pairs of equal length.'),
+        (T_CURVE, f'The same vector as query and key, with {N_PAIRS} arrows of equal length.'),
         (T_CURVE + 7.3, 'Nothing to learn: RoPE adds no parameters, and has a rotation for any position.')])
 
 
@@ -271,8 +324,8 @@ def draw(t):
     ax.clear()
     ax.set(xlim=(0, 12), ylim=(0, 7.2))
     ax.axis('off')
-    scene = (draw_order if t < T_DISTANCE else draw_distance if t < T_SPEEDS else
-             draw_speeds if t < T_CURVE else draw_curve)
+    scene = (draw_order if t < T_DISTANCE else draw_distance if t < T_COORDS else
+             draw_coordinates if t < T_SPEEDS else draw_speeds if t < T_CURVE else draw_curve)
     scene(ax, t)
     ax.set(xlim=(0, 12), ylim=(0, 7.2))              # plotting lines may have changed them
     return ax
@@ -319,11 +372,11 @@ def main():
             durations.append(round(1000 / FPS))
     # One palette for the whole film, from the last frame of each scene, plus a patch of each
     # color, so that none is lost for being rare.
-    busy = Image.new('RGB', (frames[0].width, 4 * frames[0].height + 100))
-    for i, t in enumerate([T_DISTANCE, T_SPEEDS, T_CURVE, T_STOP]):
+    busy = Image.new('RGB', (frames[0].width, 5 * frames[0].height + 100))
+    for i, t in enumerate([T_DISTANCE, T_COORDS, T_SPEEDS, T_CURVE, T_STOP]):
         busy.paste(frame(t - 0.1), (0, i * frames[0].height))
     for i, color in enumerate([INK, MUTED, FAINT, BLUE, ORANGE, GREEN]):
-        busy.paste(color, (180 * i, 4 * frames[0].height, 180 * (i + 1), busy.height))
+        busy.paste(color, (180 * i, 5 * frames[0].height, 180 * (i + 1), busy.height))
     palette = busy.quantize(128, dither=Image.Dither.NONE)
     frames = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     frames[0].save(OUT, save_all=True, append_images=frames[1:], duration=durations, loop=0,
