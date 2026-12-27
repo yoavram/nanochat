@@ -111,11 +111,11 @@ python -c "import jax; print(jax.__version__, jax.default_backend())"
 
 `python download_data.py` fetches these into `data/`:
 
-- **TinyStories** validation split, `TinyStoriesV2-GPT4-valid.txt` (22.5 MB) — used in `RNN.ipynb`, `bpe-tokenizer.ipynb` and `nanochat.ipynb`
+- **TinyStories** validation split, `TinyStoriesV2-GPT4-valid.txt` (22.5 MB) — used in `bpe-tokenizer.ipynb` and `nanochat.ipynb`
 - **TinyStories-Instruct** validation split, `TinyStories-Instruct-valid.txt` (26.9 MB) — used in `nanochat-sft.ipynb`
 - **Poker hands** (UCI, 24 MB) — used in `sets.ipynb`
 
-Some notebooks fetch a missing file themselves, but `RNN.ipynb` and `nanochat-sft.ipynb` do not.
+Some notebooks fetch a missing file themselves, but `nanochat-sft.ipynb` does not.
 
 `nanochat-grpo.ipynb` and `minisweagent.ipynb` also need [Ollama](https://ollama.com) with a local model: `ollama pull qwen3.5:9b` (6.6 GB), or `qwen3.5:4b` (3.4 GB) if you are short on memory.
 
